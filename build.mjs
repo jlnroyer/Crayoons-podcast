@@ -42,17 +42,21 @@ const link = (label, url) =>
   `<li><a href="${esc(url)}" rel="noopener" target="_blank">${esc(label)}</a></li>`;
 
 function recosOf(prop) {
-  const segs = prop?.rich_text || [];
+  if (!prop) return "";
+  if (prop.type === "url") return prop.url ? link(prop.url, prop.url) : "";
+  const segs = prop.rich_text || [];
   const text = segs.map(t =>
     t.href && !/^https?:\/\//.test(t.plain_text.trim())
       ? `${t.plain_text} | ${t.href}`
       : t.plain_text
   ).join("");
   return text.split("\n").map(line => {
-    const m = line.match(/https?:\/\/\S+/);
-    if (!m) return "";
+    const clean = line.trim();
+    if (!clean) return "";
+    const m = clean.match(/https?:\/\/\S+/);
+    if (!m) return `<li>${esc(clean)}</li>`;
     const url = m[0];
-    let label = line.replace(url, "").replace(/^[\s|–—:-]+|[\s|–—:-]+$/g, "");
+    let label = clean.replace(url, "").replace(/^[\s|–—:-]+|[\s|–—:-]+$/g, "");
     if (!label) { try { label = new URL(url).hostname; } catch { label = url; } }
     return link(label, url);
   }).join("");
